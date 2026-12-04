@@ -76,8 +76,9 @@ a { color: var(--accent); }
 /* ---------- מסך מתכון ---------- */
 .bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0; border-bottom: 1px solid var(--rule); background: var(--paper); }
 .bar .sec { flex: 1; font-size: 15px; color: var(--muted); }
-.bar .fs-btn { height: 44px; padding: 0 10px; display: flex; align-items: baseline; gap: 1px; font-weight: 500; color: var(--accent); }
-.bar .fs-btn .a1 { font-size: 14px; } .bar .fs-btn .a2 { font-size: 21px; }
+.bar .fs { display: flex; gap: 14px; }
+.bar .fs-btn { height: 36px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 18px; font-size: 13px; font-weight: 500; color: var(--accent); white-space: nowrap; }
+.bar .fs-btn:disabled { border-color: var(--rule); color: #B5AC9E; cursor: default; }
 
 .book { display: flex; flex-direction: column; padding-top: 18px; }
 .book[hidden] { display: none; }
@@ -139,3 +140,6 @@ a { color: var(--accent); }
 .pager a.next { align-items: flex-end; text-align: left; }
 .pager .dir { font-size: 12px; color: var(--muted); }
 .pager .t { font-size: 15px; font-weight: 500; }
+
+.read .note { margin-top: 4px; }
+.row { padding-bottom: 6px; border-bottom: 1px dotted #D3CBBB; }

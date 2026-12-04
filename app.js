@@ -60,9 +60,10 @@
   // ---------- מצב ----------
   var state = {
     q: load('session', 'q', ''),
-    open: load('session', 'open', { 'התחלות': true }),
+    open: load('session', 'open', {}),
     homeScroll: 0
   };
+  var FS_MIN = 15, FS_MAX = 23;
   function applyFs() { document.documentElement.style.setProperty('--fs', load('local', 'fs', 17) + 'px'); }
   applyFs();
 
@@ -84,7 +85,7 @@
         '<section id="results"></section>' +
         '<nav id="toc" class="toc" aria-label="תוכן העניינים"></nav>' +
         '<section id="book" class="book" aria-label="הספר">' +
-          '<div class="book-head"><hr class="dots" aria-hidden="true"><h2>הספר</h2><div class="sub">כל המתכונים ברצף, כמו בספר</div></div>' +
+          '<div class="book-head"><hr class="dots" aria-hidden="true"><h2>המתכונים</h2></div>' +
           FLAT.map(readHtml).join('') +
           '<div class="the-end">סוף הספר</div>' +
         '</section>' +
@@ -104,7 +105,7 @@
         '<div class="sec-rows" id="sec-' + si + '"' + (isOpen ? '' : ' hidden') + '>' +
           s.items.map(function (it) {
             return '<a class="row' + (RECIPES[it.t] ? '' : ' soon') + '" href="' + link(it.t) + '">' +
-              '<span>' + esc(it.t) + '</span><span class="lead" aria-hidden="true"></span><span class="pg">' + esc(it.p) + '</span></a>';
+              '<span>' + esc(it.t) + '</span></a>';
           }).join('') +
         '</div></div>';
     });
@@ -159,7 +160,7 @@
       '<div class="results-label">' + (hits.length ? hits.length + ' תוצאות עבור ״' + esc(state.q.trim()) + '״' : 'לא נמצאו מתכונים עבור ״' + esc(state.q.trim()) + '״') + '</div>' +
       hits.map(function (it) {
         var why = it.nTitle.indexOf(q) >= 0 ? it.sec : it.sec + ' · מופיע במתכון';
-        return '<a class="result" href="' + link(it.t) + '"><span class="txt"><span class="t">' + esc(it.t) + '</span><span class="why">' + esc(why) + '</span></span><span class="pg">עמ׳ ' + esc(it.p) + '</span></a>';
+        return '<a class="result" href="' + link(it.t) + '"><span class="txt"><span class="t">' + esc(it.t) + '</span><span class="why">' + esc(why) + '</span></span></a>';
       }).join('');
   }
 
@@ -173,10 +174,6 @@
   }
   // גודל התמונה מראש, כדי שהדף לא יקפוץ בזמן הטעינה
   function dims(r) { return r.photoSize ? ' width="' + r.photoSize[0] + '" height="' + r.photoSize[1] + '"' : ''; }
-  function pageLabel(it) {
-    var r = RECIPES[it.t];
-    return r && r.pages ? r.pages : 'עמוד ' + it.p + ' בספר';
-  }
 
   // ---------- מסלול 2: הספר הפתוח (במסך הבית, לקריאה) ----------
   function readHtml(it) {
@@ -184,10 +181,10 @@
     var h = '<article class="read' + (r ? '' : ' soon') + '">';
     if (it.secStart) {
       var sec = BOOK.filter(function (s) { return s.name === it.sec; })[0];
-      h += '<div class="chapter"><span class="name">' + esc(it.sec) + '</span><span class="pg">עמ׳ ' + esc(sec.p) + '</span></div>';
+      h += '<div class="chapter"><span class="name">' + esc(it.sec) + '</span></div>';
     }
-    h += '<header class="read-head"><div class="pg">' + tx(pageLabel(it)) + '</div><h3>' + esc(it.t) + '</h3></header>';
-    if (!r) return h + '<p class="soon-note">עוד לא הוקלד — נמצא ב' + tx(pageLabel(it)) + '.</p></article>';
+    h += '<header class="read-head"><h3>' + esc(it.t) + '</h3></header>';
+    if (!r) return h + '<p class="soon-note">עוד לא הוקלד.</p></article>';
     if (r.photo) h += '<img class="r-photo" src="' + esc(r.photo) + '" alt="' + esc(it.t) + ', תמונה מהספר"' + dims(r) + ' loading="lazy">';
     if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
     if (r.pending) h += '<p class="read-text">' + tx(r.pending) + '</p>';
@@ -199,7 +196,7 @@
         return '<div class="read-step"><span class="n">' + n + '.</span><span>' + tx(s) + '</span></div>';
       }) + '</section>';
     }
-    if (r.tips && r.tips.length) h += r.tips.map(function (t) { return '<div class="read-text">' + tx(t) + '</div>'; }).join('');
+    if (r.tips && r.tips.length) h += '<aside class="note">' + r.tips.map(function (t) { return '<div class="read-text">' + tx(t) + '</div>'; }).join('') + '</aside>';
     if (r.story) h += '<section class="read-block"><h4>הסיפור מאחורי המתכון</h4><div class="story">' + tx(r.story) + '</div></section>';
     if ((r.ing && r.ing.length) || (r.steps && r.steps.length)) {
       h += '<a class="cook-btn" href="' + link(it.t) + '">להכנה' + ICON.fwd + '</a>';
@@ -220,13 +217,13 @@
     var h = '<div class="bar">' +
       '<a class="icon-btn" href="#/" aria-label="חזרה">' + ICON.back + '</a>' +
       '<span class="sec">' + esc(meta.sec) + '</span>' +
-      '<button class="fs-btn" id="fs" aria-label="גודל הטקסט"><span class="a1">א</span><span class="a2">א</span></button>' +
+      '<div class="fs"><button class="fs-btn" id="fs-down">הקטנת הכתב</button><button class="fs-btn" id="fs-up">הגדלת הכתב</button></div>' +
     '</div>';
     h += '<article class="recipe">';
-    h += '<header class="r-head"><div class="r-page">' + ICON.book + tx(pageLabel(meta)) + '</div><h1>' + esc(title) + '</h1></header>';
+    h += '<header class="r-head"><h1>' + esc(title) + '</h1></header>';
     if (r && r.photo) h += '<img class="r-photo" src="' + esc(r.photo) + '" alt="' + esc(title) + ', תמונה מהספר"' + dims(r) + '>';
     if (!r) {
-      h += '<p class="text">המתכון הזה עוד לא הוקלד. בינתיים אפשר למצוא אותו ב' + tx(pageLabel(meta)) + '.</p>';
+      h += '<p class="text">המתכון הזה עוד לא הוקלד.</p>';
     } else {
       if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
       if (r.pending) h += '<p class="text">' + tx(r.pending) + '</p>';
@@ -249,7 +246,7 @@
     }
     if (r && r.rel && r.rel.length) {
       h += '<section class="block"><div class="sub-head" style="color:#2A2D36">קשור למתכון</div><div class="rel">' +
-        r.rel.map(function (t) { var m = BY_TITLE[t]; return '<a href="' + link(t) + '">' + esc(t) + (m ? ' · עמ׳ ' + esc(m.p) : '') + '</a>'; }).join('') +
+        r.rel.map(function (t) { return '<a href="' + link(t) + '">' + esc(t) + '</a>'; }).join('') +
         '</div></section>';
     }
     h += '<nav class="pager" aria-label="דפדוף בספר">' +
@@ -259,10 +256,12 @@
     app.innerHTML = h;
     window.scrollTo(0, 0);
 
-    document.getElementById('fs').addEventListener('click', function () {
-      var fs = load('local', 'fs', 17); fs = fs >= 21 ? 17 : fs + 2;
-      save('local', 'fs', fs); applyFs();
-    });
+    var up = document.getElementById('fs-up'), down = document.getElementById('fs-down');
+    function fsButtons() { var f = load('local', 'fs', 17); down.disabled = f <= FS_MIN; up.disabled = f >= FS_MAX; }
+    function fsStep(d) { var f = Math.min(FS_MAX, Math.max(FS_MIN, load('local', 'fs', 17) + d)); save('local', 'fs', f); applyFs(); fsButtons(); }
+    up.addEventListener('click', function () { fsStep(2); });
+    down.addEventListener('click', function () { fsStep(-2); });
+    fsButtons();
     app.querySelector('.recipe').addEventListener('click', function (e) {
       var b = e.target.closest('.ing, .step'); if (!b) return;
       var i = +b.getAttribute('data-i');
