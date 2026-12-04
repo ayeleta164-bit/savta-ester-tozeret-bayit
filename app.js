@@ -73,6 +73,7 @@
     app.innerHTML =
       '<div class="home">' +
         '<header class="cover">' +
+          '<button class="info-btn" aria-label="הסברים">i</button>' +
           '<img src="images/cover.jpg" alt="הידיים של סבתא אסתר לשות בצק בקערה" width="900" height="1195">' +
           '<h1>תוצרת בית</h1>' +
           '<hr class="dots" aria-hidden="true">' +
@@ -281,108 +282,109 @@
   function route() {
     if (current === 'home') state.homeScroll = window.scrollY;   // לחזור לאותו מקום בספר
     var m = location.hash.match(/^#\/r\/(.+)$/);
-    if (m) { current = 'recipe'; renderRecipe(decodeURIComponent(m[1])); coachRecipe(); }
-    else { current = 'home'; renderHome(); coachHome(); }
+    if (m) { current = 'recipe'; renderRecipe(decodeURIComponent(m[1])); }
+    else { current = 'home'; renderHome(); }
   }
   window.addEventListener('hashchange', route);
 
-  // ---------- היכרות: חלונות בפתיחה הראשונה ----------
+  // ---------- היכרות: פעם ראשונה בלבד ----------
+  // חלון פתיחה ← סיור ליד הכפתורים במסך הבית ← חלון ״להוסיף למסך הבית״.
+  // בכניסה הראשונה למתכון — סיור קצר בדף המתכון. כפתור i מפעיל הכל מחדש.
   function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
   function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
-  function onboarding(force) {
-    if (!force && load('local', 'seenIntro', false)) return;
-    var slides = [
-      { t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר: כל המתכונים והסיפורים, לפי סדר הספר.' },
-      { t: 'שתי דרכים לקרוא', d: 'מחפשים מתכון מסוים? כותבים בחיפוש או פותחים פרק בתוכן העניינים.\nרוצים לדפדף? גוללים מתחת לתוכן העניינים – כל המתכונים ברצף, כמו בספר.' },
-      { t: 'בזמן הבישול', d: 'לוחצים ״להכנה״ ונכנסים לדף המתכון:\n• מסמנים מצרכים שכבר הוכנו\n• נוגעים בשלב כדי לזכור איפה עצרתם\n• מגדילים את הכתב בכפתור למעלה' }
-    ];
-    if (!standalone()) slides.push({ t: 'להוסיף למסך הבית', d: isIOS()
-      ? 'כדי לפתוח את הספר כמו אפליקציה:\nלוחצים על כפתור השיתוף בתחתית ספארי ובוחרים ״הוספה למסך הבית״.'
-      : 'כדי לפתוח את הספר כמו אפליקציה:\nלוחצים על שלוש הנקודות בפינת הדפדפן ובוחרים ״הוספה למסך הבית״.' });
-    var i = 0, box = document.createElement('div');
-    box.className = 'intro'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'intro-t');
-    document.body.appendChild(box); document.body.style.overflow = 'hidden';
-    function close() { save('local', 'seenIntro', true); box.remove(); document.body.style.overflow = ''; if (current === 'home') coachHome(); }
-    function draw() {
-      var sl = slides[i], last = i === slides.length - 1;
-      box.innerHTML = '<div class="intro-card">' +
-        (last ? '' : '<button class="intro-skip">דילוג</button>') +
-        '<h2 id="intro-t">' + esc(sl.t) + '</h2><p>' + esc(sl.d) + '</p>' +
-        '<div class="intro-foot"><div class="intro-dots">' + slides.map(function (_, k) { return '<span' + (k === i ? ' class="on"' : '') + '></span>'; }).join('') + '</div>' +
-        '<button class="intro-next">' + (last ? 'מתחילים' : 'הבא') + '</button></div></div>';
-      box.querySelector('.intro-next').focus();
-    }
-    box.addEventListener('click', function (e) {
-      if (e.target.closest('.intro-skip')) close();
-      else if (e.target.closest('.intro-next')) { if (i === slides.length - 1) close(); else { i++; draw(); } }
-    });
-    draw();
-  }
-  onboarding(false);
+  var busy = false;
 
-  // ---------- הסברים קטנים ליד הכפתורים (פעם ראשונה בכל מסך) ----------
-  var coachOn = false;
-  function introOpen() { return !!document.querySelector('.intro'); }
-  function coach(key, steps) {
-    if (coachOn || introOpen() || load('local', 'coach:' + key, false)) return;
+  function sheet(sl, btn, done) {
+    busy = true;
+    var box = document.createElement('div');
+    box.className = 'intro'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'intro-t');
+    box.innerHTML = '<div class="intro-card"><h2 id="intro-t">' + esc(sl.t) + '</h2><p>' + esc(sl.d) + '</p>' +
+      '<div class="intro-foot"><span></span><button class="intro-next">' + esc(btn) + '</button></div></div>';
+    document.body.appendChild(box); document.body.style.overflow = 'hidden';
+    box.querySelector('.intro-next').addEventListener('click', function () {
+      box.remove(); document.body.style.overflow = ''; busy = false; if (done) done();
+    });
+    box.querySelector('.intro-next').focus();
+  }
+  function homeScreenSheet() {
+    if (standalone()) return;
+    sheet({ t: 'להוסיף למסך הבית', d: isIOS()
+      ? 'כדי לפתוח את הספר כמו אפליקציה:\nלוחצים על כפתור השיתוף בתחתית ספארי ובוחרים ״הוספה למסך הבית״.'
+      : 'כדי לפתוח את הספר כמו אפליקציה:\nלוחצים על שלוש הנקודות בפינת הדפדפן ובוחרים ״הוספה למסך הבית״.' }, 'סיימנו');
+  }
+
+  function coach(steps, done) {
     steps = steps.filter(function (st) { return document.querySelector(st.sel); });
-    if (!steps.length) return;
-    coachOn = true;
+    if (!steps.length) { if (done) done(); return; }
+    busy = true;
     var i = 0, ring = document.createElement('div'), tip = document.createElement('div');
     ring.className = 'coach-ring'; tip.className = 'coach-tip'; tip.setAttribute('role', 'dialog');
     document.body.appendChild(ring); document.body.appendChild(tip);
-    function end() { save('local', 'coach:' + key, true); ring.remove(); tip.remove(); coachOn = false; window.removeEventListener('resize', place); }
+    function end() { ring.remove(); tip.remove(); busy = false; window.removeEventListener('resize', place); window.removeEventListener('scroll', place); if (done) done(); }
     function place() {
-      var el = document.querySelector(steps[i].sel), r = el.getBoundingClientRect(), pad = 6;
+      var el = document.querySelector(steps[i].sel); if (!el) return;
+      var r = el.getBoundingClientRect(), pad = 6;
       ring.style.cssText = 'top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px';
-      var below = r.bottom + 170 < window.innerHeight;
-      tip.classList.toggle('above', !below);
+      var below = r.bottom + 180 < window.innerHeight, above = r.top > 200, inside = !below && !above;
+      tip.classList.toggle('above', !below && !inside); tip.classList.toggle('inside', inside);
       var w = Math.min(320, window.innerWidth - 32), left = Math.max(16, Math.min(window.innerWidth - w - 16, r.left + r.width / 2 - w / 2));
       tip.style.width = w + 'px'; tip.style.left = left + 'px';
-      tip.style.top = below ? (r.bottom + 16) + 'px' : ''; tip.style.bottom = below ? '' : (window.innerHeight - r.top + 16) + 'px';
-      tip.style.setProperty('--ax', (r.left + r.width / 2 - left) + 'px');
+      tip.style.top = below ? (r.bottom + 16) + 'px' : ''; tip.style.bottom = below ? '' : inside ? 'calc(20px + env(safe-area-inset-bottom))' : (window.innerHeight - r.top + 16) + 'px';
+      tip.style.setProperty('--ax', Math.max(20, Math.min(w - 20, r.left + r.width / 2 - left)) + 'px');
     }
     function draw() {
-      var el = document.querySelector(steps[i].sel), last = i === steps.length - 1;
-      el.scrollIntoView({ block: 'center' });
-      tip.innerHTML = '<p>' + esc(steps[i].t) + '</p><div class="coach-foot">' +
-        (steps.length > 1 ? '<span class="coach-n">' + (i + 1) + ' מתוך ' + steps.length + '</span>' : '<span></span>') +
-        '<button class="coach-next">' + (last ? 'הבנתי' : 'הבא') + '</button></div>';
+      var st = steps[i], last = i === steps.length - 1;
+      document.querySelector(st.sel).scrollIntoView({ block: st.block || 'center', behavior: 'instant' });
+      tip.innerHTML = '<p>' + esc(st.t) + '</p><div class="coach-foot">' +
+        '<span class="coach-n">' + (i + 1) + ' מתוך ' + steps.length + '</span>' +
+        '<span class="coach-btns">' + (last ? '' : '<button class="coach-skip">דילוג</button>') +
+        '<button class="coach-next">' + (last ? 'הבנתי' : 'הבא') + '</button></span></div>';
       setTimeout(place, 60);
     }
-    tip.addEventListener('click', function (e) { if (e.target.closest('.coach-next')) { if (i === steps.length - 1) end(); else { i++; draw(); } } });
-    ring.addEventListener('click', end);
-    window.addEventListener('resize', place);
+    tip.addEventListener('click', function (e) {
+      if (e.target.closest('.coach-skip')) end();
+      else if (e.target.closest('.coach-next')) { if (i === steps.length - 1) end(); else { i++; draw(); } }
+    });
+    window.addEventListener('resize', place); window.addEventListener('scroll', place, { passive: true });
     draw();
   }
-  function coachHome() {
-    setTimeout(function () {
-      if (current !== 'home' || state.q) return;
-      coach('home', [
-        { sel: '#q', t: 'מחפשים לפי שם המתכון או לפי מצרך — למשל ״שום״ או ״קוקוס״.' },
-        { sel: '.sec-head', t: 'תוכן העניינים, לפי הפרקים בספר. לוחצים על פרק כדי לפתוח אותו.' }
-      ]);
-      // כשמגיעים לספר הפתוח בפעם הראשונה
-      var btn = document.querySelector('.cook-btn');
-      if (btn && 'IntersectionObserver' in window && !load('local', 'coach:book', false)) {
-        var io = new IntersectionObserver(function (en) {
-          if (en[0].isIntersecting && !coachOn) { io.disconnect(); setTimeout(function () {
-            coach('book', [{ sel: '.cook-btn', t: 'כאן הספר ממשיך ברצף, מתכון אחרי מתכון. ״להכנה״ פותח את המתכון לבישול, עם סימונים.' }]); }, 400); }
-        }, { threshold: 1 });
-        io.observe(btn);
-      }
-    }, 300);
+
+  function homeTour() {
+    coach([
+      { sel: '#q', t: 'מחפשים לפי שם המתכון או לפי מצרך — למשל ״שום״ או ״קוקוס״.' },
+      { sel: '.sec-head', t: 'תוכן העניינים, לפי הפרקים בספר. לוחצים על פרק כדי לפתוח אותו ולבחור מתכון.' },
+      { sel: '.book-head', block: 'start', t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף, כמו בספר. פשוט גוללים.' },
+      { sel: '.cook-btn', t: '״להכנה״ פותח את המתכון לבישול — עם סימון מצרכים ושלבים.' },
+      { sel: '.info-btn', t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
+    ], function () { window.scrollTo(0, 0); save('local', 'tour', true); homeScreenSheet(); });
   }
-  function coachRecipe() {
-    setTimeout(function () {
-      if (current !== 'recipe') return;
-      coach('recipe', [
-        { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
-        { sel: '.ing', t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
-        { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' }
-      ]);
-    }, 300);
+  function recipeTour() {
+    coach([
+      { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
+      { sel: '.ing', t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
+      { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' },
+      { sel: '.tale', block: 'start', t: 'הסיפור מאחורי המתכון, כמו שנכתב בספר.' },
+      { sel: '.rel', t: 'מתכונים שהולכים יחד עם המתכון הזה.' },
+      { sel: '.pager', t: 'מדפדפים למתכון הקודם או הבא, לפי סדר הספר.' },
+      { sel: '.bar .icon-btn', t: 'חזרה למסך הבית.' }
+    ], function () { window.scrollTo(0, 0); save('local', 'tourRecipe', true); });
   }
+  function startTour(force) {
+    if (force) { save('local', 'tour', false); save('local', 'tourRecipe', false); }
+    if (busy || load('local', 'tour', false)) return;
+    sheet({ t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר: כל המתכונים והסיפורים, לפי סדר הספר.\nנעבור יחד על מה שיש כאן.' }, 'יאללה',
+      function () { if (current === 'home') homeTour(); else recipeTour(); });
+  }
+  function afterRoute() {
+    setTimeout(function () {
+      if (busy) return;
+      if (!load('local', 'tour', false)) { if (current === 'home' && !state.q) startTour(false); else if (current === 'recipe') startTour(false); return; }
+      if (current === 'recipe' && !load('local', 'tourRecipe', false)) recipeTour();
+    }, 350);
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest('.info-btn')) startTour(true); });
+  window.addEventListener('hashchange', afterRoute);
+  afterRoute();
   route();
 
   // ---------- עבודה בלי אינטרנט ----------

@@ -175,3 +175,11 @@ a { color: var(--accent); }
 .coach-foot { display: flex; align-items: center; justify-content: space-between; }
 .coach-n { font-size: 13px; color: var(--muted); }
 .coach-next { min-height: 40px; padding: 0 20px; border-radius: 20px; background: var(--accent); color: #fff; font-weight: 500; font-size: 15px; }
+
+.cover { position: relative; }
+.info-btn { position: absolute; top: calc(30px + env(safe-area-inset-top)); left: 8px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; background: rgba(243,235,220,.9); border: 1px solid var(--dots); color: var(--muted); font-size: 16px; font-weight: 500; font-style: italic; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; }
+.info-btn::after { content: ''; position: absolute; inset: -8px; }
+.coach-btns { display: flex; align-items: center; gap: 4px; }
+.coach-skip { min-height: 40px; padding: 0 12px; font-size: 14px; color: var(--muted); }
+.coach-tip.inside::before { display: none; }
+.tale, .book-head { scroll-margin-top: 72px; }
