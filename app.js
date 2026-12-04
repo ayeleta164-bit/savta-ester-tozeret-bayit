@@ -229,13 +229,13 @@
       if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
       if (r.pending) h += '<p class="text">' + tx(r.pending) + '</p>';
       if (r.ing && r.ing.length) {
-        h += '<section class="block"><div class="block-title"><h2>מצרכים</h2></div>' +
+        h += '<section class="block"><div class="block-title"><h2>מצרכים</h2><button class="reset" id="reset-ing">איפוס</button></div>' +
           listItems(r.ing, function (s, i) {
             return '<button class="ing" data-i="' + i + '" aria-pressed="' + !!marks.chk[i] + '"><span class="box" aria-hidden="true">' + ICON.check + '</span><span class="label">' + tx(s) + '</span></button>';
           }) + '</section>';
       }
       if (r.steps && r.steps.length) {
-        h += '<section class="block"><div class="block-title"><h2>אופן ההכנה</h2></div>' +
+        h += '<section class="block"><div class="block-title"><h2>אופן ההכנה</h2><button class="reset" id="reset-step">איפוס</button></div>' +
           listItems(r.steps, function (s, i, n) {
             return '<button class="step" data-i="' + i + '" aria-pressed="' + (marks.cur === i) + '"><span class="n">' + n + '.</span><span class="text">' + tx(s) + '</span></button>';
           }) + '</section>';
@@ -264,6 +264,12 @@
     down.addEventListener('click', function () { fsStep(-2); });
     fsButtons();
     app.querySelector('.recipe').addEventListener('click', function (e) {
+      var rs = e.target.closest('.reset');
+      if (rs) {
+        if (rs.id === 'reset-ing') marks.chk = {}; else marks.cur = null;
+        app.querySelectorAll(rs.id === 'reset-ing' ? '.ing' : '.step').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        save('session', key, marks); resetBtns(); return;
+      }
       var b = e.target.closest('.ing, .step'); if (!b) return;
       var i = +b.getAttribute('data-i');
       if (b.classList.contains('ing')) {
@@ -273,8 +279,14 @@
         marks.cur = marks.cur === i ? null : i;
         app.querySelectorAll('.step').forEach(function (s) { s.setAttribute('aria-pressed', +s.getAttribute('data-i') === marks.cur); });
       }
-      save('session', key, marks);
+      save('session', key, marks); resetBtns();
     });
+    function resetBtns() {
+      var ri = document.getElementById('reset-ing'), rp = document.getElementById('reset-step');
+      if (ri) ri.hidden = !Object.keys(marks.chk).some(function (k) { return marks.chk[k]; });
+      if (rp) rp.hidden = marks.cur === null;
+    }
+    resetBtns();
   }
 
   // ---------- ניווט ----------
