@@ -314,8 +314,6 @@
   }
 
   function coach(steps, done) {
-    steps = steps.filter(function (st) { return document.querySelector(st.sel); });
-    if (!steps.length) { if (done) done(); return; }
     busy = true;
     var i = 0, ring = document.createElement('div'), tip = document.createElement('div');
     ring.className = 'coach-ring'; tip.className = 'coach-tip'; tip.setAttribute('role', 'dialog');
@@ -332,58 +330,66 @@
       tip.style.top = below ? (r.bottom + 16) + 'px' : ''; tip.style.bottom = below ? '' : inside ? 'calc(20px + env(safe-area-inset-bottom))' : (window.innerHeight - r.top + 16) + 'px';
       tip.style.setProperty('--ax', Math.max(20, Math.min(w - 20, r.left + r.width / 2 - left)) + 'px');
     }
-    function draw() {
-      var st = steps[i], last = i === steps.length - 1;
-      document.querySelector(st.sel).scrollIntoView({ block: st.block || 'center', behavior: 'instant' });
+    function show() {
+      var st = steps[i], el = document.querySelector(st.sel);
+      if (!el) { next(); return; }                       // מה שלא קיים במתכון הזה — מדלגים
+      var last = i === steps.length - 1;
+      el.scrollIntoView({ block: st.block || 'center', behavior: 'instant' });
       tip.innerHTML = '<p>' + esc(st.t) + '</p><div class="coach-foot">' +
-        '<span class="coach-n">' + (i + 1) + ' מתוך ' + steps.length + '</span>' +
         '<span class="coach-btns">' + (last ? '' : '<button class="coach-skip">דילוג</button>') +
         '<button class="coach-next">' + (last ? 'הבנתי' : 'הבא') + '</button></span></div>';
+      ring.style.visibility = tip.style.visibility = '';
       setTimeout(place, 60);
     }
+    function go() {
+      var st = steps[i];
+      if (st.go) { ring.style.visibility = tip.style.visibility = 'hidden'; st.go(); setTimeout(show, 450); } else show();
+    }
+    function next() { if (i === steps.length - 1) end(); else { i++; go(); } }
     tip.addEventListener('click', function (e) {
-      if (e.target.closest('.coach-skip')) end();
-      else if (e.target.closest('.coach-next')) { if (i === steps.length - 1) end(); else { i++; draw(); } }
+      if (e.target.closest('.coach-skip')) { if (location.hash.indexOf('#/r/') === 0) location.hash = '#/'; end(); }
+      else if (e.target.closest('.coach-next')) next();
     });
     window.addEventListener('resize', place); window.addEventListener('scroll', place, { passive: true });
-    draw();
+    go();
   }
 
-  function homeTour() {
+  // הסיור: חיפוש ← בחירת מתכון ← דף המתכון ← חזרה ← הספר הפתוח ← כפתור i ← מסך הבית
+  function tour() {
+    // מתכון לדוגמה: הראשון בספר שיש לו גם סיפור וגם מתכונים קשורים
+    var demo = FLAT.filter(function (it) { var r = RECIPES[it.t]; return r && r.story && r.rel && r.steps && r.steps.length; })[0] || FLAT[0];
+    var si = BOOK.map(function (b) { return b.name; }).indexOf(demo.sec), ri = BOOK[si].items.map(function (x) { return x.t; }).indexOf(demo.t);
+    var rowSel = '#sec-' + si + ' .row:nth-child(' + (ri + 1) + ')', opened = false;
+    function secHead() { return document.querySelector('.sec-head[aria-controls="sec-' + si + '"]'); }
     coach([
       { sel: '#q', t: 'מחפשים לפי שם המתכון או לפי מצרך — למשל ״שום״ או ״קוקוס״.' },
-      { sel: '.sec-head', t: 'תוכן העניינים, לפי הפרקים בספר. לוחצים על פרק כדי לפתוח אותו ולבחור מתכון.' },
-      { sel: '.book-head', block: 'start', t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף, כמו בספר. פשוט גוללים.' },
-      { sel: '.cook-btn', t: '״להכנה״ פותח את המתכון לבישול — עם סימון מצרכים ושלבים.' },
-      { sel: '.info-btn', t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
-    ], function () { window.scrollTo(0, 0); save('local', 'tour', true); homeScreenSheet(); });
-  }
-  function recipeTour() {
-    coach([
-      { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
+      { sel: rowSel, go: function () {
+          var h = secHead();
+          if (h && h.getAttribute('aria-expanded') !== 'true') { h.click(); opened = true; }
+        }, t: 'בוחרים מתכון מתוכן העניינים ונכנסים לדף המתכון.' },
+      { sel: '.fs', go: function () { location.hash = link(demo.t); }, t: 'אפשר להגדיל או להקטין את הכתב.' },
       { sel: '.ing', t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
       { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' },
       { sel: '.tale', block: 'start', t: 'הסיפור מאחורי המתכון, כמו שנכתב בספר.' },
       { sel: '.rel', t: 'מתכונים שהולכים יחד עם המתכון הזה.' },
-      { sel: '.pager', t: 'מדפדפים למתכון הקודם או הבא, לפי סדר הספר.' },
-      { sel: '.bar .icon-btn', t: 'חזרה למסך הבית.' }
-    ], function () { window.scrollTo(0, 0); save('local', 'tourRecipe', true); });
+      { sel: '.bar .icon-btn', t: 'חזרה למסך הבית.' },
+      { sel: '.book-head', block: 'start', go: function () { location.hash = '#/'; }, t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף, כמו בספר. ״להכנה״ פותח מתכון לבישול.' },
+      { sel: '.info-btn', go: function () { window.scrollTo(0, 0); }, t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
+    ], function () {
+      if (location.hash.indexOf('#/r/') === 0) location.hash = '#/';
+      setTimeout(function () {
+        if (opened) { state.open[demo.sec] = false; save('session', 'open', state.open); if (current === 'home') renderHome(); }   // תוכן העניינים חוזר להיות סגור
+        window.scrollTo(0, 0); save('local', 'tour', true); homeScreenSheet();
+      }, 300);
+    });
   }
   function startTour(force) {
-    if (force) { save('local', 'tour', false); save('local', 'tourRecipe', false); }
-    if (busy || load('local', 'tour', false)) return;
-    sheet({ t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר: כל המתכונים והסיפורים, לפי סדר הספר.\nנעבור יחד על מה שיש כאן.' }, 'יאללה',
-      function () { if (current === 'home') homeTour(); else recipeTour(); });
+    if (busy || (!force && load('local', 'tour', false))) return;
+    sheet({ t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר: כל המתכונים והסיפורים, לפי סדר הספר.' }, 'הבא',
+      function () { if (current !== 'home') { location.hash = '#/'; setTimeout(tour, 450); } else tour(); });
   }
-  function afterRoute() {
-    setTimeout(function () {
-      if (busy) return;
-      if (!load('local', 'tour', false)) { if (current === 'home' && !state.q) startTour(false); else if (current === 'recipe') startTour(false); return; }
-      if (current === 'recipe' && !load('local', 'tourRecipe', false)) recipeTour();
-    }, 350);
-  }
+  function afterRoute() { setTimeout(function () { if (!busy && !state.q) startTour(false); }, 350); }
   document.addEventListener('click', function (e) { if (e.target.closest('.info-btn')) startTour(true); });
-  window.addEventListener('hashchange', afterRoute);
   afterRoute();
   route();
 
