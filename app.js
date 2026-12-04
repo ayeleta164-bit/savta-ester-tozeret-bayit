@@ -287,6 +287,40 @@
   window.addEventListener('hashchange', route);
   route();
 
+  // ---------- היכרות: חלונות בפתיחה הראשונה ----------
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+  function onboarding(force) {
+    if (!force && load('local', 'seenIntro', false)) return;
+    var slides = [
+      { t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר, עכשיו גם בטלפון. כל המתכונים, הסיפורים והמבנה של הספר.' },
+      { t: 'שתי דרכים לקרוא', d: 'מחפשים מתכון מסוים? כותבים בחיפוש או פותחים פרק בתוכן העניינים.\nרוצים לדפדף? גוללים מתחת לתוכן העניינים – כל המתכונים ברצף, כמו בספר.' },
+      { t: 'בזמן הבישול', d: 'לוחצים ״להכנה״ ונכנסים לדף המתכון:\n• מסמנים מצרכים שכבר הוכנו\n• נוגעים בשלב כדי לזכור איפה עצרתם\n• מגדילים את הכתב בכפתור למעלה' }
+    ];
+    if (!standalone()) slides.push({ t: 'להוסיף למסך הבית', d: isIOS()
+      ? 'כדי לפתוח את הספר כמו אפליקציה:\nלוחצים על כפתור השיתוף בתחתית ספארי ובוחרים ״הוספה למסך הבית״.'
+      : 'כדי לפתוח את הספר כמו אפליקציה:\nלוחצים על שלוש הנקודות בפינת הדפדפן ובוחרים ״הוספה למסך הבית״.' });
+    var i = 0, box = document.createElement('div');
+    box.className = 'intro'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'intro-t');
+    document.body.appendChild(box); document.body.style.overflow = 'hidden';
+    function close() { save('local', 'seenIntro', true); box.remove(); document.body.style.overflow = ''; }
+    function draw() {
+      var sl = slides[i], last = i === slides.length - 1;
+      box.innerHTML = '<div class="intro-card">' +
+        (last ? '' : '<button class="intro-skip">דילוג</button>') +
+        '<h2 id="intro-t">' + esc(sl.t) + '</h2><p>' + esc(sl.d) + '</p>' +
+        '<div class="intro-foot"><div class="intro-dots">' + slides.map(function (_, k) { return '<span' + (k === i ? ' class="on"' : '') + '></span>'; }).join('') + '</div>' +
+        '<button class="intro-next">' + (last ? 'מתחילים' : 'הבא') + '</button></div></div>';
+      box.querySelector('.intro-next').focus();
+    }
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('.intro-skip')) close();
+      else if (e.target.closest('.intro-next')) { if (i === slides.length - 1) close(); else { i++; draw(); } }
+    });
+    draw();
+  }
+  onboarding(false);
+
   // ---------- עבודה בלי אינטרנט ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // כשגרסה חדשה נכנסת לתוקף — לטעון את הדף פעם אחת כדי להציג אותה מיד

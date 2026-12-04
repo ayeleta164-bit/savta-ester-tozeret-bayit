@@ -143,3 +143,15 @@ a { color: var(--accent); }
 
 .read .note { margin-top: 4px; }
 .row { padding-bottom: 6px; border-bottom: 1px dotted #D3CBBB; }
+
+/* ---------- היכרות ---------- */
+.intro { position: fixed; inset: 0; z-index: 10; background: rgba(42,45,54,.45); display: flex; align-items: flex-end; justify-content: center; }
+.intro-card { position: relative; width: 100%; max-width: 560px; background: var(--paper); border-radius: 18px 18px 0 0; padding: 30px 24px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.intro-card h2 { margin: 0; font-size: 24px; font-weight: 400; color: var(--accent); padding-bottom: 12px; border-bottom: 2px dotted var(--dots); }
+.intro-card p { margin: 0; font-size: 17px; line-height: 1.6; white-space: pre-line; min-height: 110px; }
+.intro-skip { position: absolute; top: 14px; left: 16px; min-height: 44px; padding: 0 8px; font-size: 15px; color: var(--muted); }
+.intro-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
+.intro-dots { display: flex; gap: 7px; }
+.intro-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); }
+.intro-dots span.on { background: var(--accent); }
+.intro-next { min-height: 48px; padding: 0 28px; border-radius: 24px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 500; }
