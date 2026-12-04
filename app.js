@@ -370,7 +370,7 @@
       { sel: '.ing', go: function () { location.hash = link(demo.t); }, t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
       { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' },
       { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
-      { sel: '.tale', block: 'start', t: 'הסיפור מאחורי המתכון, כמו שנכתב בספר.' },
+      { sel: '.tale', block: 'start', t: 'הסיפור מאחורי המתכון.' },
       { sel: '.book-head', block: 'start', go: function () { location.hash = '#/'; }, t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף. ״להכנה״ פותח מתכון לבישול.' },
       { sel: '.info-btn', go: function () { window.scrollTo(0, 0); }, t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
     ], function () {
