@@ -39,13 +39,14 @@
     chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7B2D3A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2D36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     book: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5E2230" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/></svg>',
+    fwd: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FBF6EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
     collapse: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B2D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20l5-5 5 5M7 4l5 5 5-5"/></svg>',
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F3EBDC" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
   };
 
   // רשימה שטוחה בסדר הספר
   var FLAT = [];
-  BOOK.forEach(function (s) { s.items.forEach(function (it) { FLAT.push({ t: it.t, p: it.p, sec: s.name }); }); });
+  BOOK.forEach(function (s) { s.items.forEach(function (it, k) { FLAT.push({ t: it.t, p: it.p, sec: s.name, secStart: k === 0 }); }); });
   var BY_TITLE = {};
   FLAT.forEach(function (it, i) { it.i = i; BY_TITLE[it.t] = it; });
 
@@ -82,6 +83,11 @@
         '</div>' +
         '<section id="results"></section>' +
         '<nav id="toc" class="toc" aria-label="תוכן העניינים"></nav>' +
+        '<section id="book" class="book" aria-label="הספר">' +
+          '<div class="book-head"><hr class="dots" aria-hidden="true"><h2>הספר</h2><div class="sub">כל המתכונים ברצף, כמו בספר</div></div>' +
+          FLAT.map(readHtml).join('') +
+          '<div class="the-end">סוף הספר</div>' +
+        '</section>' +
       '</div>';
 
     var toc = document.getElementById('toc');
@@ -140,8 +146,9 @@
   function renderResults() {
     var box = document.getElementById('results'), toc = document.getElementById('toc');
     var q = norm(state.q);
-    if (!q) { box.innerHTML = ''; box.hidden = true; toc.hidden = false; return; }
-    box.hidden = false; toc.hidden = true;
+    var book = document.getElementById('book');
+    if (!q) { box.innerHTML = ''; box.hidden = true; toc.hidden = false; book.hidden = false; return; }
+    box.hidden = false; toc.hidden = true; book.hidden = true;
     var hits = FLAT.filter(function (it) { return it.nTitle.indexOf(q) >= 0 || it.nBody.indexOf(q) >= 0; });
     // קודם התאמות בשם המתכון
     hits.sort(function (a, b) {
@@ -156,7 +163,7 @@
       }).join('');
   }
 
-  // ---------- הספר הפתוח: כל המתכונים ברצף ----------
+  // ---------- עזרים למתכונים ----------
   function listItems(arr, render) {
     var n = 0;
     return (arr || []).map(function (s, i) {
@@ -164,134 +171,119 @@
       n++; return render(s, i, n);
     }).join('');
   }
+  // גודל התמונה מראש, כדי שהדף לא יקפוץ בזמן הטעינה
+  function dims(r) { return r.photoSize ? ' width="' + r.photoSize[0] + '" height="' + r.photoSize[1] + '"' : ''; }
   function pageLabel(it) {
     var r = RECIPES[it.t];
     return r && r.pages ? r.pages : 'עמוד ' + it.p + ' בספר';
   }
 
-  function entryHtml(it) {
+  // ---------- מסלול 2: הספר הפתוח (במסך הבית, לקריאה) ----------
+  function readHtml(it) {
     var r = RECIPES[it.t];
-    var marks = load('session', 'r:' + it.t, { chk: {}, cur: null });
-    var h = '<article class="entry' + (r ? '' : ' soon') + '" id="e' + it.i + '" data-i="' + it.i + '">';
+    var h = '<article class="read' + (r ? '' : ' soon') + '">';
     if (it.secStart) {
       var sec = BOOK.filter(function (s) { return s.name === it.sec; })[0];
       h += '<div class="chapter"><span class="name">' + esc(it.sec) + '</span><span class="pg">עמ׳ ' + esc(sec.p) + '</span></div>';
     }
-    h += '<header class="r-head"><div class="r-page">' + ICON.book + tx(pageLabel(it)) + '</div><h1>' + esc(it.t) + '</h1></header>';
+    h += '<header class="read-head"><div class="pg">' + tx(pageLabel(it)) + '</div><h3>' + esc(it.t) + '</h3></header>';
     if (!r) return h + '<p class="soon-note">עוד לא הוקלד — נמצא ב' + tx(pageLabel(it)) + '.</p></article>';
-
-    if (r.photo) h += '<img class="r-photo" src="' + esc(r.photo) + '" alt="' + esc(it.t) + ', תמונה מהספר" loading="lazy">';
+    if (r.photo) h += '<img class="r-photo" src="' + esc(r.photo) + '" alt="' + esc(it.t) + ', תמונה מהספר"' + dims(r) + ' loading="lazy">';
     if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
-    if (r.pending) h += '<p class="text">' + tx(r.pending) + '</p>';
+    if (r.pending) h += '<p class="read-text">' + tx(r.pending) + '</p>';
     if (r.ing && r.ing.length) {
-      h += '<section class="block"><h2>מצרכים</h2>' +
-        listItems(r.ing, function (s, i) {
-          return '<button class="ing" data-i="' + i + '" aria-pressed="' + !!marks.chk[i] + '"><span class="box" aria-hidden="true">' + ICON.check + '</span><span class="label">' + tx(s) + '</span></button>';
-        }) + '</section>';
+      h += '<section class="read-block"><h4>מצרכים</h4>' + listItems(r.ing, function (s) { return '<div class="read-text">' + tx(s) + '</div>'; }) + '</section>';
     }
     if (r.steps && r.steps.length) {
-      h += '<section class="block"><h2>אופן ההכנה</h2>' +
-        listItems(r.steps, function (s, i, n) {
-          return '<button class="step" data-i="' + i + '" aria-pressed="' + (marks.cur === i) + '"><span class="n">' + n + '.</span><span class="text">' + tx(s) + '</span></button>';
-        }) + '</section>';
+      h += '<section class="read-block"><h4>אופן ההכנה</h4>' + listItems(r.steps, function (s, i, n) {
+        return '<div class="read-step"><span class="n">' + n + '.</span><span>' + tx(s) + '</span></div>';
+      }) + '</section>';
     }
-    if (r.tips && r.tips.length) {
-      h += '<aside class="note">' + r.tips.map(function (t) { return '<div class="text">' + tx(t) + '</div>'; }).join('') + '</aside>';
-    }
-    if (r.story) {
-      h += '<section class="block"><h2>הסיפור מאחורי המתכון</h2><div class="story">' + tx(r.story) + '</div></section>';
-    }
-    if (r.rel && r.rel.length) {
-      h += '<div class="rel">' + r.rel.map(function (t) {
-        var m = BY_TITLE[t]; return '<a href="' + link(t) + '">' + esc(t) + (m ? ' · עמ׳ ' + esc(m.p) : '') + '</a>';
-      }).join('') + '</div>';
+    if (r.tips && r.tips.length) h += r.tips.map(function (t) { return '<div class="read-text">' + tx(t) + '</div>'; }).join('');
+    if (r.story) h += '<section class="read-block"><h4>הסיפור מאחורי המתכון</h4><div class="story">' + tx(r.story) + '</div></section>';
+    if ((r.ing && r.ing.length) || (r.steps && r.steps.length)) {
+      h += '<a class="cook-btn" href="' + link(it.t) + '">להכנה' + ICON.fwd + '</a>';
     }
     return h + '</article>';
   }
 
-  var bookBuilt = false, barTitle, barSub, curIdx = -1, ticking = false;
+  // ---------- מסלול 1: דף מתכון להכנה ----------
+  function renderRecipe(title) {
+    var meta = BY_TITLE[title];
+    if (!meta) { location.replace('#/'); return; }
+    var r = RECIPES[title];
+    var key = 'r:' + title;
+    var marks = load('session', key, { chk: {}, cur: null });
+    var prev = FLAT[meta.i - 1], next = FLAT[meta.i + 1];
+    document.title = title + ' — תוצרת בית';
 
-  function buildBook() {
-    app.innerHTML =
-      '<div class="bar">' +
-        '<a class="icon-btn" href="#/" aria-label="חזרה לתוכן העניינים">' + ICON.back + '</a>' +
-        '<div class="where"><span class="t" id="bar-t"></span><span class="s" id="bar-s"></span></div>' +
-        '<button class="fs-btn" id="fs" aria-label="גודל הטקסט"><span class="a1">א</span><span class="a2">א</span></button>' +
-      '</div>' +
-      '<div class="book">' + FLAT.map(entryHtml).join('') + '<div class="the-end">סוף הספר</div></div>';
-    barTitle = document.getElementById('bar-t'); barSub = document.getElementById('bar-s');
-    bookBuilt = true; curIdx = -1;
+    var h = '<div class="bar">' +
+      '<a class="icon-btn" href="#/" aria-label="חזרה">' + ICON.back + '</a>' +
+      '<span class="sec">' + esc(meta.sec) + '</span>' +
+      '<button class="fs-btn" id="fs" aria-label="גודל הטקסט"><span class="a1">א</span><span class="a2">א</span></button>' +
+    '</div>';
+    h += '<article class="recipe">';
+    h += '<header class="r-head"><div class="r-page">' + ICON.book + tx(pageLabel(meta)) + '</div><h1>' + esc(title) + '</h1></header>';
+    if (r && r.photo) h += '<img class="r-photo" src="' + esc(r.photo) + '" alt="' + esc(title) + ', תמונה מהספר"' + dims(r) + '>';
+    if (!r) {
+      h += '<p class="text">המתכון הזה עוד לא הוקלד. בינתיים אפשר למצוא אותו ב' + tx(pageLabel(meta)) + '.</p>';
+    } else {
+      if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
+      if (r.pending) h += '<p class="text">' + tx(r.pending) + '</p>';
+      if (r.ing && r.ing.length) {
+        h += '<section class="block"><div class="block-title"><h2>מצרכים</h2><span>אפשר לסמן מה כבר הוכן</span></div>' +
+          listItems(r.ing, function (s, i) {
+            return '<button class="ing" data-i="' + i + '" aria-pressed="' + !!marks.chk[i] + '"><span class="box" aria-hidden="true">' + ICON.check + '</span><span class="label">' + tx(s) + '</span></button>';
+          }) + '</section>';
+      }
+      if (r.steps && r.steps.length) {
+        h += '<section class="block"><div class="block-title"><h2>אופן ההכנה</h2><span>נגיעה מסמנת איפה עצרתי</span></div>' +
+          listItems(r.steps, function (s, i, n) {
+            return '<button class="step" data-i="' + i + '" aria-pressed="' + (marks.cur === i) + '"><span class="n">' + n + '.</span><span class="text">' + tx(s) + '</span></button>';
+          }) + '</section>';
+      }
+      if (r.tips && r.tips.length) {
+        h += '<aside class="note">' + r.tips.map(function (t) { return '<div class="text">' + tx(t) + '</div>'; }).join('') + '</aside>';
+      }
+      if (r.story) h += '<section class="block"><div class="block-title"><h2>הסיפור מאחורי המתכון</h2></div><div class="story">' + tx(r.story) + '</div></section>';
+    }
+    if (r && r.rel && r.rel.length) {
+      h += '<section class="block"><div class="sub-head" style="color:#2A2D36">קשור למתכון</div><div class="rel">' +
+        r.rel.map(function (t) { var m = BY_TITLE[t]; return '<a href="' + link(t) + '">' + esc(t) + (m ? ' · עמ׳ ' + esc(m.p) : '') + '</a>'; }).join('') +
+        '</div></section>';
+    }
+    h += '<nav class="pager" aria-label="דפדוף בספר">' +
+      (prev ? '<a href="' + link(prev.t) + '"><span class="dir">→ הקודם בספר</span><span class="t">' + esc(prev.t) + '</span></a>' : '') +
+      (next ? '<a class="next" href="' + link(next.t) + '"><span class="dir">הבא בספר ←</span><span class="t">' + esc(next.t) + '</span></a>' : '') +
+    '</nav></article>';
+    app.innerHTML = h;
+    window.scrollTo(0, 0);
 
     document.getElementById('fs').addEventListener('click', function () {
       var fs = load('local', 'fs', 17); fs = fs >= 21 ? 17 : fs + 2;
-      // לשמור על המקום בזמן שהטקסט משנה גודל
-      var anchor = document.getElementById('e' + Math.max(curIdx, 0)), before = anchor.getBoundingClientRect().top;
       save('local', 'fs', fs); applyFs();
-      window.scrollBy(0, anchor.getBoundingClientRect().top - before);
     });
-
-    app.querySelector('.book').addEventListener('click', function (e) {
+    app.querySelector('.recipe').addEventListener('click', function (e) {
       var b = e.target.closest('.ing, .step'); if (!b) return;
-      var art = b.closest('.entry'), t = FLAT[+art.getAttribute('data-i')].t, key = 'r:' + t;
-      var marks = load('session', key, { chk: {}, cur: null });
       var i = +b.getAttribute('data-i');
       if (b.classList.contains('ing')) {
         marks.chk[i] = !marks.chk[i];
         b.setAttribute('aria-pressed', !!marks.chk[i]);
       } else {
         marks.cur = marks.cur === i ? null : i;
-        art.querySelectorAll('.step').forEach(function (s) { s.setAttribute('aria-pressed', +s.getAttribute('data-i') === marks.cur); });
+        app.querySelectorAll('.step').forEach(function (s) { s.setAttribute('aria-pressed', +s.getAttribute('data-i') === marks.cur); });
       }
       save('session', key, marks);
     });
   }
 
-  function barHeight() { var b = app.querySelector('.bar'); return b ? b.offsetHeight : 0; }
-
-  // איזה מתכון נמצא עכשיו בראש המסך
-  function updateBar() {
-    ticking = false;
-    if (current !== 'book') return;
-    var line = barHeight() + 12, idx = 0;
-    var arts = app.querySelectorAll('.entry');
-    for (var k = 0; k < arts.length; k++) {
-      if (arts[k].getBoundingClientRect().top <= line) idx = k; else break;
-    }
-    if (idx === curIdx) return;
-    curIdx = idx;
-    var it = FLAT[idx];
-    barTitle.textContent = it.t;
-    barSub.textContent = it.sec + ' · עמ׳ ' + it.p;
-    document.title = it.t + ' — תוצרת בית';
-    // הכתובת מתעדכנת בלי לייצר צעד חדש ב"אחורה"
-    if (history.replaceState) history.replaceState(null, '', link(it.t));
-  }
-  window.addEventListener('scroll', function () {
-    if (!ticking) { ticking = true; requestAnimationFrame(updateBar); }
-  }, { passive: true });
-
-  function openAt(title) {
-    var it = BY_TITLE[title];
-    if (!it) { location.replace('#/'); return; }
-    if (!bookBuilt || current !== 'book') buildBook();
-    current = 'book';
-    var el = document.getElementById('e' + it.i);
-    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - barHeight());
-    curIdx = -1; updateBar();
-  }
-
   // ---------- ניווט ----------
   var current = null;
   function route() {
+    if (current === 'home') state.homeScroll = window.scrollY;   // לחזור לאותו מקום בספר
     var m = location.hash.match(/^#\/r\/(.+)$/);
-    if (m) {
-      var t = decodeURIComponent(m[1]);
-      if (current === 'book' && curIdx >= 0 && FLAT[curIdx].t === t) return; // עדכון כתובת מהגלילה
-      if (current === 'home') state.homeScroll = window.scrollY;
-      openAt(t);
-    } else {
-      bookBuilt = false; current = 'home'; renderHome();
-    }
+    if (m) { current = 'recipe'; renderRecipe(decodeURIComponent(m[1])); }
+    else { current = 'home'; renderHome(); }
   }
   window.addEventListener('hashchange', route);
   route();
