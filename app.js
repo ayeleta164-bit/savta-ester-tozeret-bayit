@@ -229,13 +229,13 @@
       if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
       if (r.pending) h += '<p class="text">' + tx(r.pending) + '</p>';
       if (r.ing && r.ing.length) {
-        h += '<section class="block"><div class="block-title"><h2>מצרכים</h2><span>אפשר לסמן מה כבר הוכן</span></div>' +
+        h += '<section class="block"><div class="block-title"><h2>מצרכים</h2></div>' +
           listItems(r.ing, function (s, i) {
             return '<button class="ing" data-i="' + i + '" aria-pressed="' + !!marks.chk[i] + '"><span class="box" aria-hidden="true">' + ICON.check + '</span><span class="label">' + tx(s) + '</span></button>';
           }) + '</section>';
       }
       if (r.steps && r.steps.length) {
-        h += '<section class="block"><div class="block-title"><h2>אופן ההכנה</h2><span>נגיעה מסמנת איפה עצרתי</span></div>' +
+        h += '<section class="block"><div class="block-title"><h2>אופן ההכנה</h2></div>' +
           listItems(r.steps, function (s, i, n) {
             return '<button class="step" data-i="' + i + '" aria-pressed="' + (marks.cur === i) + '"><span class="n">' + n + '.</span><span class="text">' + tx(s) + '</span></button>';
           }) + '</section>';
