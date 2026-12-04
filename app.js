@@ -367,13 +367,11 @@
           var h = secHead();
           if (h && h.getAttribute('aria-expanded') !== 'true') { h.click(); opened = true; }
         }, t: 'בוחרים מתכון מתוכן העניינים ונכנסים לדף המתכון.' },
-      { sel: '.fs', go: function () { location.hash = link(demo.t); }, t: 'אפשר להגדיל או להקטין את הכתב.' },
-      { sel: '.ing', t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
+      { sel: '.ing', go: function () { location.hash = link(demo.t); }, t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
       { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' },
+      { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
       { sel: '.tale', block: 'start', t: 'הסיפור מאחורי המתכון, כמו שנכתב בספר.' },
-      { sel: '.rel', t: 'מתכונים שהולכים יחד עם המתכון הזה.' },
-      { sel: '.bar .icon-btn', t: 'חזרה למסך הבית.' },
-      { sel: '.book-head', block: 'start', go: function () { location.hash = '#/'; }, t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף, כמו בספר. ״להכנה״ פותח מתכון לבישול.' },
+      { sel: '.book-head', block: 'start', go: function () { location.hash = '#/'; }, t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף. ״להכנה״ פותח מתכון לבישול.' },
       { sel: '.info-btn', go: function () { window.scrollTo(0, 0); }, t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
     ], function () {
       if (location.hash.indexOf('#/r/') === 0) location.hash = '#/';
