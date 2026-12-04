@@ -167,8 +167,8 @@ a { color: var(--accent); }
 .tale-text::first-line { font-weight: 400; }
 
 /* ---------- הסברים ליד כפתורים ---------- */
-.coach-ring { position: fixed; z-index: 11; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(42,45,54,.5); pointer-events: auto; transition: all .2s; }
-.coach-tip { position: fixed; z-index: 12; background: var(--paper); border-radius: 14px; padding: 16px 16px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.coach-ring { position: fixed; z-index: 11; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(42,45,54,.5); pointer-events: auto; }
+.coach-tip { opacity: 0; transition: opacity .2s; pointer-events: none; position: fixed; z-index: 12; background: var(--paper); border-radius: 14px; padding: 16px 16px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
 .coach-tip::before { content: ''; position: absolute; top: -8px; left: calc(var(--ax) - 8px); border: 8px solid transparent; border-top: 0; border-bottom-color: var(--paper); }
 .coach-tip.above::before { top: auto; bottom: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--paper); }
 .coach-tip p { margin: 0 0 10px; font-size: 16px; line-height: 1.55; }
@@ -183,3 +183,4 @@ a { color: var(--accent); }
 .coach-skip { min-height: 40px; padding: 0 12px; font-size: 14px; color: var(--muted); }
 .coach-tip.inside::before { display: none; }
 .tale, .book-head { scroll-margin-top: 72px; }
+.coach-tip.on { opacity: 1; pointer-events: auto; }

@@ -334,16 +334,29 @@
       var st = steps[i], el = document.querySelector(st.sel);
       if (!el) { next(); return; }                       // מה שלא קיים במתכון הזה — מדלגים
       var last = i === steps.length - 1;
-      el.scrollIntoView({ block: st.block || 'center', behavior: 'instant' });
+      el.scrollIntoView({ block: st.block || 'center', behavior: 'smooth' });
       tip.innerHTML = '<p>' + esc(st.t) + '</p><div class="coach-foot">' +
         '<span class="coach-btns">' + (last ? '' : '<button class="coach-skip">דילוג</button>') +
         '<button class="coach-next">' + (last ? 'הבנתי' : 'הבא') + '</button></span></div>';
-      ring.style.visibility = tip.style.visibility = '';
-      setTimeout(place, 60);
+      settle(function () { place(); tip.classList.add('on'); });
+    }
+    // מחכים שהגלילה תיעצר, ורק אז מציגים — בלי קפיצות
+    function settle(cb) {
+      var last = -1, same = 0, t0 = Date.now();
+      (function tick() {
+        var y = window.scrollY;
+        same = y === last ? same + 1 : 0; last = y;
+        if (same >= 4 || Date.now() - t0 > 1200) cb(); else requestAnimationFrame(tick);
+      })();
+    }
+    function hide() {   // ההחשכה נשארת, רק החלון והמסגרת נעלמים בין שלב לשלב
+      tip.classList.remove('on');
+      ring.style.cssText = 'top:50%;left:50%;width:0;height:0';
     }
     function go() {
       var st = steps[i];
-      if (st.go) { ring.style.visibility = tip.style.visibility = 'hidden'; st.go(); setTimeout(show, 450); } else show();
+      hide();
+      if (st.go) { st.go(); setTimeout(show, 350); } else setTimeout(show, 150);
     }
     function next() { if (i === steps.length - 1) end(); else { i++; go(); } }
     tip.addEventListener('click', function (e) {
@@ -371,7 +384,7 @@
       { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' },
       { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
       { sel: '.book-head', block: 'start', go: function () { location.hash = '#/'; }, t: 'מתחת לתוכן העניינים הספר פתוח: כל המתכונים והסיפורים ברצף. ״להכנה״ פותח מתכון לבישול.' },
-      { sel: '.info-btn', go: function () { window.scrollTo(0, 0); }, t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
+      { sel: '.info-btn', block: 'start', t: 'רוצים לראות את ההסברים שוב? כאן, בכל זמן.' }
     ], function () {
       if (location.hash.indexOf('#/r/') === 0) location.hash = '#/';
       setTimeout(function () {
