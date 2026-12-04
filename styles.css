@@ -2,6 +2,9 @@
 @font-face { font-family: 'Rubik'; font-weight: 300; font-display: swap; src: url(fonts/rubik-hebrew-300-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
 @font-face { font-family: 'Rubik'; font-weight: 400; font-display: swap; src: url(fonts/rubik-hebrew-400-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
 @font-face { font-family: 'Rubik'; font-weight: 500; font-display: swap; src: url(fonts/rubik-hebrew-500-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: 'Playpen'; font-weight: 300; font-display: swap; src: url(fonts/playpen-sans-hebrew-hebrew-300-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: 'Playpen'; font-weight: 400; font-display: swap; src: url(fonts/playpen-sans-hebrew-hebrew-400-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: 'Playpen'; font-weight: 400; font-display: swap; src: url(fonts/playpen-sans-hebrew-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
 @font-face { font-family: 'Rubik'; font-weight: 300; font-display: swap; src: url(fonts/rubik-latin-300-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
 @font-face { font-family: 'Rubik'; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
 @font-face { font-family: 'Rubik'; font-weight: 500; font-display: swap; src: url(fonts/rubik-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
@@ -156,3 +159,19 @@ a { color: var(--accent); }
 .intro-dots span.on { background: var(--accent); }
 .intro-next { min-height: 48px; padding: 0 28px; border-radius: 24px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 500; }
 .the-end-photo { width: 100%; height: auto; display: block; margin-top: 28px; border-radius: 2px; background: var(--paper-3); }
+
+/* ---------- סיפורים: כמו הדפים בכתב יד בספר ---------- */
+.tale { background: #EBCDB4; border-radius: 14px; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 10px; transform: rotate(-0.6deg); }
+.tale-t { font-size: 14px; font-weight: 500; color: #7A4A35; }
+.tale-text { font-family: 'Playpen', 'Rubik', sans-serif; font-weight: 300; font-size: calc(var(--fs) + 1px); line-height: 1.75; color: #3E2A22; white-space: pre-line; }
+.tale-text::first-line { font-weight: 400; }
+
+/* ---------- הסברים ליד כפתורים ---------- */
+.coach-ring { position: fixed; z-index: 11; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(42,45,54,.5); pointer-events: auto; transition: all .2s; }
+.coach-tip { position: fixed; z-index: 12; background: var(--paper); border-radius: 14px; padding: 16px 16px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.coach-tip::before { content: ''; position: absolute; top: -8px; left: calc(var(--ax) - 8px); border: 8px solid transparent; border-top: 0; border-bottom-color: var(--paper); }
+.coach-tip.above::before { top: auto; bottom: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--paper); }
+.coach-tip p { margin: 0 0 10px; font-size: 16px; line-height: 1.55; }
+.coach-foot { display: flex; align-items: center; justify-content: space-between; }
+.coach-n { font-size: 13px; color: var(--muted); }
+.coach-next { min-height: 40px; padding: 0 20px; border-radius: 20px; background: var(--accent); color: #fff; font-weight: 500; font-size: 15px; }

@@ -197,7 +197,7 @@
       }) + '</section>';
     }
     if (r.tips && r.tips.length) h += '<aside class="note">' + r.tips.map(function (t) { return '<div class="read-text">' + tx(t) + '</div>'; }).join('') + '</aside>';
-    if (r.story) h += '<section class="read-block"><h4>הסיפור מאחורי המתכון</h4><div class="story">' + tx(r.story) + '</div></section>';
+    if (r.story) h += '<section class="tale"><div class="tale-t">הסיפור מאחורי המתכון</div><div class="tale-text">' + tx(r.story) + '</div></section>';
     if ((r.ing && r.ing.length) || (r.steps && r.steps.length)) {
       h += '<a class="cook-btn" href="' + link(it.t) + '">להכנה' + ICON.fwd + '</a>';
     }
@@ -242,7 +242,7 @@
       if (r.tips && r.tips.length) {
         h += '<aside class="note">' + r.tips.map(function (t) { return '<div class="text">' + tx(t) + '</div>'; }).join('') + '</aside>';
       }
-      if (r.story) h += '<section class="block"><div class="block-title"><h2>הסיפור מאחורי המתכון</h2></div><div class="story">' + tx(r.story) + '</div></section>';
+      if (r.story) h += '<section class="tale"><div class="tale-t">הסיפור מאחורי המתכון</div><div class="tale-text">' + tx(r.story) + '</div></section>';
     }
     if (r && r.rel && r.rel.length) {
       h += '<section class="block"><div class="sub-head" style="color:#2A2D36">קשור למתכון</div><div class="rel">' +
@@ -281,11 +281,10 @@
   function route() {
     if (current === 'home') state.homeScroll = window.scrollY;   // לחזור לאותו מקום בספר
     var m = location.hash.match(/^#\/r\/(.+)$/);
-    if (m) { current = 'recipe'; renderRecipe(decodeURIComponent(m[1])); }
-    else { current = 'home'; renderHome(); }
+    if (m) { current = 'recipe'; renderRecipe(decodeURIComponent(m[1])); coachRecipe(); }
+    else { current = 'home'; renderHome(); coachHome(); }
   }
   window.addEventListener('hashchange', route);
-  route();
 
   // ---------- היכרות: חלונות בפתיחה הראשונה ----------
   function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
@@ -303,7 +302,7 @@
     var i = 0, box = document.createElement('div');
     box.className = 'intro'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'intro-t');
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
-    function close() { save('local', 'seenIntro', true); box.remove(); document.body.style.overflow = ''; }
+    function close() { save('local', 'seenIntro', true); box.remove(); document.body.style.overflow = ''; if (current === 'home') coachHome(); }
     function draw() {
       var sl = slides[i], last = i === slides.length - 1;
       box.innerHTML = '<div class="intro-card">' +
@@ -320,6 +319,71 @@
     draw();
   }
   onboarding(false);
+
+  // ---------- הסברים קטנים ליד הכפתורים (פעם ראשונה בכל מסך) ----------
+  var coachOn = false;
+  function introOpen() { return !!document.querySelector('.intro'); }
+  function coach(key, steps) {
+    if (coachOn || introOpen() || load('local', 'coach:' + key, false)) return;
+    steps = steps.filter(function (st) { return document.querySelector(st.sel); });
+    if (!steps.length) return;
+    coachOn = true;
+    var i = 0, ring = document.createElement('div'), tip = document.createElement('div');
+    ring.className = 'coach-ring'; tip.className = 'coach-tip'; tip.setAttribute('role', 'dialog');
+    document.body.appendChild(ring); document.body.appendChild(tip);
+    function end() { save('local', 'coach:' + key, true); ring.remove(); tip.remove(); coachOn = false; window.removeEventListener('resize', place); }
+    function place() {
+      var el = document.querySelector(steps[i].sel), r = el.getBoundingClientRect(), pad = 6;
+      ring.style.cssText = 'top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px';
+      var below = r.bottom + 170 < window.innerHeight;
+      tip.classList.toggle('above', !below);
+      var w = Math.min(320, window.innerWidth - 32), left = Math.max(16, Math.min(window.innerWidth - w - 16, r.left + r.width / 2 - w / 2));
+      tip.style.width = w + 'px'; tip.style.left = left + 'px';
+      tip.style.top = below ? (r.bottom + 16) + 'px' : ''; tip.style.bottom = below ? '' : (window.innerHeight - r.top + 16) + 'px';
+      tip.style.setProperty('--ax', (r.left + r.width / 2 - left) + 'px');
+    }
+    function draw() {
+      var el = document.querySelector(steps[i].sel), last = i === steps.length - 1;
+      el.scrollIntoView({ block: 'center' });
+      tip.innerHTML = '<p>' + esc(steps[i].t) + '</p><div class="coach-foot">' +
+        (steps.length > 1 ? '<span class="coach-n">' + (i + 1) + ' מתוך ' + steps.length + '</span>' : '<span></span>') +
+        '<button class="coach-next">' + (last ? 'הבנתי' : 'הבא') + '</button></div>';
+      setTimeout(place, 60);
+    }
+    tip.addEventListener('click', function (e) { if (e.target.closest('.coach-next')) { if (i === steps.length - 1) end(); else { i++; draw(); } } });
+    ring.addEventListener('click', end);
+    window.addEventListener('resize', place);
+    draw();
+  }
+  function coachHome() {
+    setTimeout(function () {
+      if (current !== 'home' || state.q) return;
+      coach('home', [
+        { sel: '#q', t: 'מחפשים לפי שם המתכון או לפי מצרך — למשל ״שום״ או ״קוקוס״.' },
+        { sel: '.sec-head', t: 'תוכן העניינים, לפי הפרקים בספר. לוחצים על פרק כדי לפתוח אותו.' }
+      ]);
+      // כשמגיעים לספר הפתוח בפעם הראשונה
+      var btn = document.querySelector('.cook-btn');
+      if (btn && 'IntersectionObserver' in window && !load('local', 'coach:book', false)) {
+        var io = new IntersectionObserver(function (en) {
+          if (en[0].isIntersecting && !coachOn) { io.disconnect(); setTimeout(function () {
+            coach('book', [{ sel: '.cook-btn', t: 'כאן הספר ממשיך ברצף, מתכון אחרי מתכון. ״להכנה״ פותח את המתכון לבישול, עם סימונים.' }]); }, 400); }
+        }, { threshold: 1 });
+        io.observe(btn);
+      }
+    }, 300);
+  }
+  function coachRecipe() {
+    setTimeout(function () {
+      if (current !== 'recipe') return;
+      coach('recipe', [
+        { sel: '.fs', t: 'אפשר להגדיל או להקטין את הכתב.' },
+        { sel: '.ing', t: 'נגיעה במצרך מסמנת שהוא כבר הוכן.' },
+        { sel: '.step', t: 'נגיעה בשלב מסמנת איפה עצרתם — נוח לחזור אליו אחרי הפסקה.' }
+      ]);
+    }, 300);
+  }
+  route();
 
   // ---------- עבודה בלי אינטרנט ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

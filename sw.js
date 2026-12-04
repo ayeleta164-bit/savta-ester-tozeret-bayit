@@ -3,7 +3,7 @@
 var VERSION = 'v6';
 var FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
-  'images/cover.jpg', 'images/bagels.jpg', 'images/pashtida.jpg', 'images/family.jpg',
+  'images/cover.jpg', 'images/bagels.jpg', 'images/pashtida.jpg', 'images/family.jpg', 'fonts/playpen-sans-hebrew-hebrew-300-normal.woff2', 'fonts/playpen-sans-hebrew-hebrew-400-normal.woff2', 'fonts/playpen-sans-hebrew-latin-400-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/rubik-hebrew-300-normal.woff2', 'fonts/rubik-hebrew-400-normal.woff2', 'fonts/rubik-hebrew-500-normal.woff2',
   'fonts/rubik-latin-300-normal.woff2', 'fonts/rubik-latin-400-normal.woff2', 'fonts/rubik-latin-500-normal.woff2'
