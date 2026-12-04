@@ -87,7 +87,7 @@
         '<section id="book" class="book" aria-label="הספר">' +
           '<div class="book-head"><hr class="dots" aria-hidden="true"><h2>המתכונים</h2></div>' +
           FLAT.map(readHtml).join('') +
-          '<div class="the-end">סוף הספר</div>' +
+          '<img class="the-end-photo" src="images/family.jpg" alt="המשפחה" width="1176" height="810" loading="lazy">' +
         '</section>' +
       '</div>';
 
@@ -293,7 +293,7 @@
   function onboarding(force) {
     if (!force && load('local', 'seenIntro', false)) return;
     var slides = [
-      { t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר, עכשיו גם בטלפון. כל המתכונים, הסיפורים והמבנה של הספר.' },
+      { t: 'ברוכים הבאים', d: 'ספר המתכונים של סבתא אסתר: כל המתכונים והסיפורים, לפי סדר הספר.' },
       { t: 'שתי דרכים לקרוא', d: 'מחפשים מתכון מסוים? כותבים בחיפוש או פותחים פרק בתוכן העניינים.\nרוצים לדפדף? גוללים מתחת לתוכן העניינים – כל המתכונים ברצף, כמו בספר.' },
       { t: 'בזמן הבישול', d: 'לוחצים ״להכנה״ ונכנסים לדף המתכון:\n• מסמנים מצרכים שכבר הוכנו\n• נוגעים בשלב כדי לזכור איפה עצרתם\n• מגדילים את הכתב בכפתור למעלה' }
     ];
