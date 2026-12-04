@@ -1,6 +1,6 @@
 /* שומר את הספר בטלפון כדי שיעבוד גם בלי אינטרנט.
    כשמעדכנים קבצים — להעלות את מספר הגרסה כדי שכולם יקבלו את החדש. */
-var VERSION = 'v3';
+var VERSION = 'v4';
 var FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'images/cover.jpg', 'images/bagels.jpg', 'images/pashtida.jpg',
@@ -19,7 +19,9 @@ self.addEventListener('activate', function (e) {
 // קודם מהרשת (כדי לקבל עדכונים), ואם אין אינטרנט — מהשמור בטלפון
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(function (res) {
+  // no-cache: תמיד לבדוק מול האתר אם יש גרסה חדשה, ולא להסתפק בעותק ישן של הדפדפן
+  var req = new URL(e.request.url).origin === self.location.origin ? new Request(e.request, { cache: 'no-cache' }) : e.request;
+  e.respondWith(fetch(req).then(function (res) {
     var copy = res.clone();
     caches.open(VERSION).then(function (c) { c.put(e.request, copy); });
     return res;
