@@ -118,6 +118,14 @@ a { color: var(--accent); }
 .block-title span { font-size: 13px; color: var(--muted); }
 .reset { margin-inline-start: auto; font: inherit; font-size: 14px; color: var(--accent); background: none; border: 0; padding: 10px 4px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .reset[hidden] { display: none; }
+.qty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 2px; }
+.qty-btn { flex: none; width: 56px; padding: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; font: inherit; font-size: 17px; font-weight: 500; color: var(--accent); background: none; border: 1.5px solid var(--accent); border-radius: 999px; cursor: pointer; }
+.qty-btn:disabled { opacity: .35; cursor: default; }
+.qty-now { flex: 1; text-align: center; font-size: 16px; }
+.qty-note { flex-basis: 100%; margin: 2px 0 4px; font-size: 13px; color: var(--muted); }
+.qty-note[hidden] { display: none; }
+.qty-reset { font: inherit; color: var(--accent); background: none; border: 0; padding: 6px 2px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.scaled { font-weight: 500; color: var(--accent); }
 .sub-head { font-weight: 500; font-size: 15px; color: var(--accent); padding-top: 10px; }
 
 .text { font-size: var(--fs); line-height: 1.55; }

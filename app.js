@@ -205,6 +205,144 @@
     return h + '</article>';
   }
 
+  // ---------- הכפלת כמויות ----------
+  var UNITS = [
+    ['כוס','כוסות'],['כף','כפות'],['כפית','כפיות'],['קופסה','קופסאות'],['ביצה','ביצים'],['בצל','בצלים'],
+    ['גזר','גזרים'],['חלמון','חלמונים'],['חלבון','חלבונים'],['עגבניה','עגבניות'],['מצה','מצות'],['חציל','חצילים'],
+    ['קישוא','קישואים'],['תפוח','תפוחי'],['שן','שיני'],['עוף','עופות'],['כרשה','כרשות'],['עלה','עלי'],['גמבה','גמבות'],
+    ['שקית','שקיות'],['מיכל','מיכלים'],['לימון','לימונים'],['טבליה','טבליות'],['ראש','ראשי'],['שורש','שורשים'],['כרובית','כרוביות'],['חלבון','חלבוני']
+  ];
+  var SING = {}, PLUR = {};
+  UNITS.forEach(function (u) { SING[u[1]] = u[0]; SING[u[0]] = u[0]; PLUR[u[0]] = u[1]; PLUR[u[1]] = u[1]; });
+  var ADJ = [['בינוני','בינוניים'],['גדול','גדולים'],['גדושה','גדושות'],['טרופה','טרופות'],['מרוסק','מרוסקים'],['קצוץ','קצוצים'],
+    ['מחוקה','מחוקות'],['קשה','קשות'],['שלם','שלמים'],['קטנה','קטנות'],['מקולפת','מקולפות'],['טריה','טריות'],['אדומה','אדומות'],
+    ['מופרדת','מופרדות'],['מחולק','מחולקים'],['חלוטה','חלוטות'],['קטן','קטנים'],['ירוק','ירוקים'],['מטוגן','מטוגנים'],['חתוך','חתוכים'],['מבושל','מבושלים'],['מקולף','מקולפים']];
+  var ASING = {}, APLUR = {};
+  ADJ.forEach(function (u) { ASING[u[1]] = u[0]; ASING[u[0]] = u[0]; APLUR[u[0]] = u[1]; APLUR[u[1]] = u[1]; });
+  var WORDQ = { 'חצי': 0.5, 'רבע': 0.25, 'שמינית': 0.125, 'שתי': 2, 'שני': 2 };
+  var NUM = '(\\d+(?:\\.\\d+)?|\\d+\\/\\d+)(?:\\s+(וחצי|ורבע))?';
+  var RE_NUM = new RegExp('^(כ-)?' + NUM + '(?:\\s*–\\s*' + NUM + ')?(?=\\s|$)');
+  function val(n, extra) {
+    var v = n.indexOf('/') > 0 ? (+n.split('/')[0]) / (+n.split('/')[1]) : +n;
+    return v + (extra === 'וחצי' ? 0.5 : extra === 'ורבע' ? 0.25 : 0);
+  }
+  function fmt(v) {
+    var w = Math.floor(v + 1e-9), f = v - w;
+    if (f < 1e-6) return String(w);
+    var fr = null;
+    [2, 4, 3, 8, 6, 16, 12, 32, 24].some(function (d) {
+      var n = f * d; if (Math.abs(n - Math.round(n)) > 1e-6) return false;
+      fr = Math.round(n) + '/' + d; return true;
+    });
+    if (!fr) return String(Math.round(v * 100) / 100);
+    if (!w) return fr;
+    if (fr === '1/2') return w + ' וחצי';
+    if (fr === '1/4') return w + ' ורבע';
+    return w + ' ' + fr;
+  }
+  function unitFix(rest, v) {
+    // מתאים יחיד/רבים למילה שאחרי הכמות, ולתואר שאחריה
+    var w = rest.split(' '), i = 1; // w[0] ריק (הרווח שלפני המילה)
+    function fix(j, S, P) {
+      if (!w[j]) return false;
+      var bare = w[j].replace(/,$/, ''), tail = w[j].slice(bare.length), map = v > 1 ? P : S;
+      if (!map[bare]) return false;
+      w[j] = map[bare] + tail; return true;
+    }
+    if (!fix(i, SING, PLUR)) return rest;
+    if (/^(אדמה|ביצה|עץ)$/.test(w[i + 1])) i++;
+    while (fix(i + 1, ASING, APLUR)) i++;
+    return w.join(' ');
+  }
+  var A = '\u0001', B = '\u0002'; // סימון החלקים שהשתנו
+  // va, vb: הכמות אחרי ההכפלה. מחזיר את המספר המוצג ואת המשך השורה, ומחליף יחידה כשצריך:
+  // 1000 גרם ← 1 ק״ג, 3/16 כוס ← 3 כפות, 1/8 כף ← 3/8 כפית, פחות מ-1/8 כפית ← קורט
+  function conv(va, vb, rest, pre) {
+    var u = (rest.match(/^\s(\S+?)(?=[\s,)]|$)/) || [])[1], top = vb == null ? va : vb;
+    function to(f, nu) { va *= f; if (vb != null) vb *= f; rest = rest.replace(/^\s\S+?(?=[\s,)]|$)/, ' ' + nu); }
+    function q4(v) { return Math.abs(v * 4 - Math.round(v * 4)) < 1e-6; }
+    if (u === 'גרם' && top >= 1000 && q4(va / 1000) && (vb == null || q4(vb / 1000))) to(1 / 1000, 'ק״ג');
+    else if (u === 'ק״ג' && !(q4(va) && (vb == null || q4(vb)))) to(1000, 'גרם');
+    else if (SING[u] === 'כוס' && vb == null && va > 1 && !q4(va)) {
+      // ״1 כוס ו-2 כפות״
+      var cw = Math.floor(va * 4) / 4, tb = Math.round((va - cw) * 16 * 2) / 2;
+      return { txt: A + (pre || '') + fmt(cw) + B, rest: rest.replace(/^\s\S+?(?=[\s,)]|$)/, ' ' + (cw > 1 ? 'כוסות' : 'כוס') + ' ו-' + A + fmt(tb) + B + ' ' + (tb > 1 ? 'כפות' : 'כף')) };
+    }
+    else if (SING[u] === 'כוס' && !(q4(va) && (vb == null || q4(vb)))) to(16, 'כפות');
+    else if (SING[u] === 'כף' && !(q4(va) && (vb == null || q4(vb)))) to(3, 'כפיות');
+    u = (rest.match(/^\s(\S+?)(?=[\s,)]|$)/) || [])[1];
+    if (u === 'גרם') {
+      var rg = function (v) { return v < 20 ? Math.max(1, Math.round(v)) : Math.round(v / 5) * 5; };
+      va = rg(va); if (vb != null) vb = rg(vb);
+    }
+    if (SING[u] === 'כפית') {
+      if (vb == null && va < 1 / 8 - 1e-6) return { txt: A + (pre || '') + 'קורט' + B, rest: rest.replace(/^\s\S+/, ''), pinch: true };
+      var r8 = function (v) { return Math.abs(v * 3 - Math.round(v * 3)) < 1e-6 ? v : Math.round(v * 8) / 8; };
+      va = r8(va); if (vb != null) vb = r8(vb);
+    }
+    return { txt: A + (pre || '') + fmt(va) + (vb == null ? '' : '–' + fmt(vb)) + B, rest: unitFix(rest, vb == null ? va : vb) };
+  }
+  // כמויות נוספות בתוך השורה: ״ב-3 כפות שמן״, ״(300 גרם)״, ״וחצי כוס שמן״, ״או 2 שקיות״
+  var RE_IN = new RegExp('(^|[\\s(])(כ-|ב-)?' + NUM + '(?:\\s*–\\s*' + NUM + ')?(?=[\\s,)])', 'g');
+  var RE_W = /(^|\s)(ו|ב|עם\s)?(חצי\s|רבע\s|שמינית\s)?(כוס|כף|כפית)(?=[\s,]|$)/g;
+  function inner(t, k) {
+    var out = '', last = 0, m;
+    RE_IN.lastIndex = 0;
+    while ((m = RE_IN.exec(t))) {
+      var after = t.slice(m.index + m[0].length);
+      if (/^\s*(ס״מ|%|×)/.test(after) || /×$/.test(t.slice(0, m.index + m[1].length)) || /ששוקל\S*\s*$/.test(t.slice(0, m.index + m[1].length))) continue;
+      var a = val(m[3], m[4]), b = m[5] ? val(m[5], m[6]) : null;
+      var c = conv(a * k, b == null ? null : b * k, after, m[2]);
+      out += t.slice(last, m.index) + m[1] + c.txt;
+      t = t.slice(0, m.index + m[0].length) + c.rest; // מילה אחרי הכמות מותאמת
+      last = m.index + m[0].length;
+      RE_IN.lastIndex = last;
+    }
+    t = out + t.slice(last);
+    return t.replace(RE_W, function (all, sp, pfx, part, unit, off, str) {
+      if (str.charAt(off - 1) === A || /[\d\u0002]\s*$/.test(str.slice(0, off + sp.length))) return all;
+      var v = (part ? WORDQ[part.trim()] : 1) * k;
+      var c = conv(v, null, ' ' + unit, '');
+      var p = !pfx ? '' : pfx === 'עם ' ? 'עם ' : c.pinch ? pfx : pfx + '-';
+      return sp + p + c.txt + c.rest;
+    });
+  }
+  function scaleLine(s, k) {
+    if (k === 1 || /^(תבנית|צנצנת)/.test(s) || /(^|\s)לכל(\s|$)/.test(s)) return null;
+    var m = s.match(RE_NUM), a, b, rest, pre = '';
+    if (m) {
+      pre = m[1] || ''; a = val(m[2], m[3]); b = m[4] ? val(m[4], m[5]) : null; rest = s.slice(m[0].length);
+    } else {
+      var w = s.match(/^(\S+)(.*)$/); if (!w) return null;
+      var first = w[1], tail = w[2];
+      if (WORDQ[first] != null) { a = WORDQ[first]; rest = tail; }
+      else if (SING[first] === first) {
+        // ״כוס וחצי מים״, ״ביצה אחת״, ״כפית מלח״
+        var x = tail.match(/^\s+(וחצי|ורבע|אחת|אחד)(?=\s|$)/);
+        a = 1 + (x && x[1] === 'וחצי' ? 0.5 : x && x[1] === 'ורבע' ? 0.25 : 0);
+        rest = ' ' + first + (x ? tail.slice(x[0].length) : tail);
+      } else return null;
+      b = null;
+    }
+    rest = ' ' + rest.replace(/^\s+/, '');
+    var c = conv(a * k, b == null ? null : b * k, rest, pre);
+    var fw = c.pinch ? '' : c.rest.match(/^\s*\S+/)[0];
+    return c.txt + fw + inner(c.rest.slice(fw.length), k);
+  }
+  var KS = [0.25, 0.5, 1, 2, 4];
+  var KNAME = { 0.25: 'רבע כמות', 0.5: 'חצי כמות', 1: 'כמות רגילה', 2: 'כמות כפולה', 4: 'פי 4' };
+  function qtyBar(k) {
+    var i = KS.indexOf(k);
+    return '<button class="qty-btn" data-d="-1" aria-label="חלקי 2"' + (i === 0 ? ' disabled' : '') + '><span dir="ltr">÷2</span></button>' +
+      '<span class="qty-now" aria-live="polite">' + KNAME[k] + '</span>' +
+      '<button class="qty-btn" data-d="1" aria-label="כפול 2"' + (i === KS.length - 1 ? ' disabled' : '') + '><span dir="ltr">×2</span></button>' +
+      '<p class="qty-note"' + (k === 1 ? ' hidden' : '') + '>הכמויות בהוראות ההכנה לא משתנות. <button class="qty-reset">חזרה לכמות רגילה</button></p>';
+  }
+  function ingLabel(s, k) {
+    var r = k === 1 ? null : scaleLine(s, k);
+    return r ? tx(r).replace(/\u0001/g, '<b class="scaled">').replace(/\u0002/g, '</b>') : tx(s);
+  }
+
   // ---------- מסלול 1: דף מתכון להכנה ----------
   function renderRecipe(title) {
     var meta = BY_TITLE[title];
@@ -229,9 +367,11 @@
       if (r.intro) h += '<div class="story">' + tx(r.intro) + '</div>';
       if (r.pending) h += '<p class="text">' + tx(r.pending) + '</p>';
       if (r.ing && r.ing.length) {
+        var k = marks.k || 1;
         h += '<section class="block"><div class="block-title"><h2>מצרכים</h2><button class="reset" id="reset-ing">איפוס</button></div>' +
+          '<div class="qty" role="group" aria-label="כמות">' + qtyBar(k) + '</div>' +
           listItems(r.ing, function (s, i) {
-            return '<button class="ing" data-i="' + i + '" aria-pressed="' + !!marks.chk[i] + '"><span class="box" aria-hidden="true">' + ICON.check + '</span><span class="label">' + tx(s) + '</span></button>';
+            return '<button class="ing" data-i="' + i + '" aria-pressed="' + !!marks.chk[i] + '"><span class="box" aria-hidden="true">' + ICON.check + '</span><span class="label">' + ingLabel(s, k) + '</span></button>';
           }) + '</section>';
       }
       if (r.steps && r.steps.length) {
@@ -264,6 +404,17 @@
     down.addEventListener('click', function () { fsStep(-2); });
     fsButtons();
     app.querySelector('.recipe').addEventListener('click', function (e) {
+      var qb = e.target.closest('.qty-btn, .qty-reset');
+      if (qb) {
+        var ki = KS.indexOf(marks.k || 1);
+        marks.k = qb.classList.contains('qty-reset') ? 1 : KS[Math.max(0, Math.min(KS.length - 1, ki + +qb.getAttribute('data-d')))];
+        save('session', key, marks);
+        var focusD = qb.getAttribute('data-d');
+        app.querySelector('.qty').innerHTML = qtyBar(marks.k);
+        var nf = focusD && app.querySelector('.qty-btn[data-d="' + focusD + '"]'); if (nf && !nf.disabled) nf.focus();
+        app.querySelectorAll('.ing').forEach(function (x) { x.querySelector('.label').innerHTML = ingLabel(r.ing[+x.getAttribute('data-i')], marks.k); });
+        return;
+      }
       var rs = e.target.closest('.reset');
       if (rs) {
         if (rs.id === 'reset-ing') marks.chk = {}; else marks.cur = null;

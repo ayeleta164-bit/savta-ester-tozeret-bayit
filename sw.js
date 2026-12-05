@@ -1,6 +1,6 @@
 /* שומר את הספר בטלפון כדי שיעבוד גם בלי אינטרנט.
    כשמעדכנים קבצים — להעלות את מספר הגרסה כדי שכולם יקבלו את החדש. */
-var VERSION = 'v14';
+var VERSION = 'v15';
 var FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'images/cover.jpg', 'images/bagels.jpg', 'images/pashtida.jpg', 'images/family.jpg', 'fonts/playpen-sans-hebrew-hebrew-300-normal.woff2', 'fonts/playpen-sans-hebrew-hebrew-400-normal.woff2', 'fonts/playpen-sans-hebrew-latin-400-normal.woff2',
