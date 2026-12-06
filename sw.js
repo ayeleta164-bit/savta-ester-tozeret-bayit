@@ -1,6 +1,8 @@
 /* שומר את הספר בטלפון כדי שיעבוד גם בלי אינטרנט.
    כשמעדכנים קבצים — להעלות את מספר הגרסה כדי שכולם יקבלו את החדש. */
-var VERSION = 'v15';
+// שני ספרים באותה כתובת github.io חולקים את הזיכרון בטלפון — לכן לכל ספר שם משלו
+var APP = 'savta-ester';
+var VERSION = APP + '-v16';
 var FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'images/cover.jpg', 'images/bagels.jpg', 'images/pashtida.jpg', 'images/family.jpg', 'fonts/playpen-sans-hebrew-hebrew-300-normal.woff2', 'fonts/playpen-sans-hebrew-hebrew-400-normal.woff2', 'fonts/playpen-sans-hebrew-latin-400-normal.woff2',
@@ -13,7 +15,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== VERSION && (k.indexOf(APP + '-') === 0 || /^v\d+$/.test(k)); }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 // קודם מהרשת (כדי לקבל עדכונים), ואם אין אינטרנט — מהשמור בטלפון

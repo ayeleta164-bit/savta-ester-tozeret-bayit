@@ -24,13 +24,19 @@
   function store(kind) {
     try { return kind === 'local' ? window.localStorage : window.sessionStorage; } catch (e) { return null; }
   }
+  // שני ספרים באותה כתובת github.io חולקים את הזיכרון בטלפון — לכן כל מפתח מקבל את שם הספר
+  var APP = 'savta-ester:';
   function load(kind, key, dflt) {
     var s = store(kind); if (!s) return dflt;
-    try { var v = s.getItem(key); return v == null ? dflt : JSON.parse(v); } catch (e) { return dflt; }
+    try {
+      var v = s.getItem(APP + key);
+      if (v == null) v = s.getItem(key); // שמור מלפני שהוספנו את שם הספר
+      return v == null ? dflt : JSON.parse(v);
+    } catch (e) { return dflt; }
   }
   function save(kind, key, val) {
     var s = store(kind); if (!s) return;
-    try { s.setItem(key, JSON.stringify(val)); } catch (e) { /* מצב פרטי וכו׳ */ }
+    try { s.setItem(APP + key, JSON.stringify(val)); } catch (e) { /* מצב פרטי וכו׳ */ }
   }
 
   var ICON = {
